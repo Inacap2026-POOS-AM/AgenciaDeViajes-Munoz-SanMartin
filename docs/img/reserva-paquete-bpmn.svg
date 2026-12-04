@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="920" viewBox="0 0 2480 920" role="img" aria-labelledby="title desc">
+  <title id="title">BPMN del proceso de reserva de un paquete turístico</title>
+  <desc id="desc">Proceso con carriles Cliente y Sistema Agencia de Viajes. Verifica sesión y cupos, maneja rechazos y registra una reserva confirmada.</desc>
+  <defs>
+    <marker id="sequenceArrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #1f2937; }
+    .pool { fill: #fff; stroke: #263746; stroke-width: 2.4; }
+    .lane { fill: #f8fafc; stroke: #64748b; stroke-width: 1.8; }
+    .lane-header { fill: #e8eef4; stroke: #64748b; stroke-width: 1.8; }
+    .pool-title { font-size: 26px; font-weight: 700; }
+    .lane-label { font-size: 20px; font-weight: 700; text-anchor: middle; }
+    .task { fill: #fff; stroke: #334e68; stroke-width: 2.4; }
+    .task-label { font-size: 18px; text-anchor: middle; }
+    .flow { fill: none; stroke: #334155; stroke-width: 2.2; marker-end: url(#sequenceArrow); }
+    .flow-label { font-size: 17px; font-weight: 700; }
+    .event { fill: #fff; stroke: #334e68; stroke-width: 2.6; }
+    .end-event { fill: #fff; stroke: #263746; stroke-width: 4; }
+    .event-label { font-size: 16px; text-anchor: middle; }
+    .gateway { fill: #fff; stroke: #334e68; stroke-width: 2.4; }
+    .gateway-x { stroke: #334e68; stroke-width: 2.2; }
+    .gateway-label { font-size: 16px; font-weight: 600; text-anchor: middle; }
+  </style>
+
+  <rect class="pool" x="50" y="80" width="2390" height="780" rx="2"/>
+  <text class="pool-title" x="1245" y="57" text-anchor="middle">Reserva de paquete turístico</text>
+
+  <rect class="lane" x="50" y="80" width="2390" height="220"/>
+  <rect class="lane-header" x="50" y="80" width="180" height="220"/>
+  <text class="lane-label" transform="translate(140 190) rotate(-90)">Cliente</text>
+
+  <rect class="lane" x="50" y="300" width="2390" height="560"/>
+  <rect class="lane-header" x="50" y="300" width="180" height="560"/>
+  <text class="lane-label" transform="translate(140 580) rotate(-90)">Sistema Agencia de Viajes</text>
+
+  <!-- Flujos de secuencia BPMN -->
+  <path class="flow" d="M 318 190 H 365"/>
+  <path class="flow" d="M 585 190 H 620 V 470 H 650"/>
+  <path class="flow" d="M 850 470 H 880"/>
+  <path class="flow" d="M 980 470 H 1020"/>
+  <path class="flow" d="M 930 520 V 640"/>
+  <path class="flow" d="M 1030 680 H 1080"/>
+  <path class="flow" d="M 1230 470 H 1250"/>
+  <path class="flow" d="M 1300 520 V 640"/>
+  <path class="flow" d="M 1410 680 H 1460"/>
+  <path class="flow" d="M 1350 470 H 1390"/>
+  <path class="flow" d="M 1590 470 V 250 H 1920 V 190 H 1870"/>
+  <path class="flow" d="M 1870 190 H 1890 V 470 H 1960"/>
+  <path class="flow" d="M 2170 470 H 2190"/>
+  <path class="flow" d="M 2370 470 H 2380"/>
+
+  <text class="flow-label" x="990" y="452">Sí</text>
+  <text class="flow-label" x="945" y="570">No</text>
+  <text class="flow-label" x="1360" y="452">Sí</text>
+  <text class="flow-label" x="1315" y="570">No</text>
+
+  <!-- Evento de inicio y tarea del Cliente -->
+  <circle class="event" cx="295" cy="190" r="23"/>
+  <text class="event-label" x="295" y="235">Inicio</text>
+  <rect class="task" x="365" y="145" width="220" height="90" rx="14"/>
+  <text class="task-label" x="475" y="180"><tspan x="475">Elegir paquete y</tspan><tspan x="475" dy="24">solicitar reserva</tspan></text>
+
+  <!-- Verificación de sesión -->
+  <rect class="task" x="650" y="425" width="200" height="90" rx="14"/>
+  <text class="task-label" x="750" y="460"><tspan x="750">Verificar sesión</tspan><tspan x="750" dy="24">iniciada</tspan></text>
+  <polygon class="gateway" points="930,420 980,470 930,520 880,470"/>
+  <path class="gateway-x" d="M 916 456 L 944 484 M 944 456 L 916 484"/>
+  <text class="gateway-label" x="930" y="390">¿Sesión iniciada?</text>
+
+  <rect class="task" x="800" y="640" width="230" height="80" rx="14"/>
+  <text class="task-label" x="915" y="672"><tspan x="915">Informar necesidad</tspan><tspan x="915" dy="23">de iniciar sesión</tspan></text>
+  <circle class="end-event" cx="1105" cy="680" r="23"/>
+  <text class="event-label" x="1105" y="722"><tspan x="1105">Sin</tspan><tspan x="1105" dy="19">reserva</tspan></text>
+
+  <!-- Verificación de cupos -->
+  <rect class="task" x="1020" y="425" width="210" height="90" rx="14"/>
+  <text class="task-label" x="1125" y="460"><tspan x="1125">Consultar cupos</tspan><tspan x="1125" dy="24">disponibles</tspan></text>
+  <polygon class="gateway" points="1300,420 1350,470 1300,520 1250,470"/>
+  <path class="gateway-x" d="M 1286 456 L 1314 484 M 1314 456 L 1286 484"/>
+  <text class="gateway-label" x="1300" y="390">¿Hay cupos?</text>
+
+  <rect class="task" x="1190" y="640" width="250" height="80" rx="14"/>
+  <text class="task-label" x="1315" y="672"><tspan x="1315">Informar paquete</tspan><tspan x="1315" dy="23">agotado</tspan></text>
+  <circle class="end-event" cx="1485" cy="680" r="23"/>
+  <text class="event-label" x="1485" y="722"><tspan x="1485">Reserva</tspan><tspan x="1485" dy="19">rechazada</tspan></text>
+
+  <!-- Costo, confirmación y registro -->
+  <rect class="task" x="1390" y="425" width="200" height="90" rx="14"/>
+  <text class="task-label" x="1490" y="460"><tspan x="1490">Calcular costo</tspan><tspan x="1490" dy="24">del paquete</tspan></text>
+
+  <rect class="task" x="1650" y="145" width="220" height="90" rx="14"/>
+  <text class="task-label" x="1760" y="180"><tspan x="1760">Confirmar</tspan><tspan x="1760" dy="24">reserva</tspan></text>
+
+  <rect class="task" x="1960" y="425" width="210" height="90" rx="14"/>
+  <text class="task-label" x="2065" y="460"><tspan x="2065">Almacenar reserva</tspan><tspan x="2065" dy="24">con fecha y estado</tspan></text>
+
+  <rect class="task" x="2190" y="425" width="180" height="90" rx="14"/>
+  <text class="task-label" x="2280" y="460"><tspan x="2280">Informar</tspan><tspan x="2280" dy="24">confirmación</tspan></text>
+
+  <circle class="end-event" cx="2400" cy="470" r="23"/>
+  <text class="event-label" x="2400" y="515">Reserva confirmada</text>
+</svg>
