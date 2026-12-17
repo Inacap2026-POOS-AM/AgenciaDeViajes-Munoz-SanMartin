@@ -1,0 +1,2 @@
+# El paso 8 utiliza únicamente la biblioteca estándar de Python.
+# bcrypt se agregará en el paso 9.

@@ -1,0 +1,11 @@
+# Variables de entorno locales
+.env
+
+# Bases de datos generadas
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
