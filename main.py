@@ -1,22 +1,180 @@
 """Punto de entrada de Viajes Aventura."""
 
-from src.conexion import crear_tablas
+import os
+from pathlib import Path
+
+from src.conexion import conectar, crear_tablas
+from src.dominio.paquete import validar_paquete
+from src.repositorios import destino_repo, paquete_repo, usuario_repo
+from src.seguridad.autenticacion import iniciar_sesion, registrar
+from src.seguridad.claves import crear_hash
+
+
+def cargar_env(ruta: Path) -> None:
+    """Carga pares KEY=VALUE desde .env sin reemplazar variables existentes."""
+    if not ruta.exists():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if linea and not linea.startswith("#") and "=" in linea:
+            clave, valor = linea.split("=", 1)
+            os.environ.setdefault(clave.strip(), valor.strip().strip("\"'"))
+
+
+def asegurar_administrador() -> None:
+    """Crea la primera cuenta administrativa desde las variables del .env."""
+    conexion = conectar()
+    try:
+        existe = conexion.execute(
+            "SELECT 1 FROM usuario WHERE rol = ? LIMIT 1", ("administrador",)
+        ).fetchone()
+        if not existe:
+            email = os.getenv("ADMIN_EMAIL", "").strip()
+            clave = os.getenv("ADMIN_PASSWORD", "")
+            if email and clave and clave != "CAMBIAR_ANTES_DE_USAR":
+                usuario_repo.crear(conexion, "Administrador", email, crear_hash(clave), "administrador")
+                conexion.commit()
+            else:
+                print("Aviso: configure ADMIN_EMAIL y ADMIN_PASSWORD en .env para crear el administrador.")
+    finally:
+        conexion.close()
+
+
+def mostrar_destinos() -> None:
+    """Lista destinos que pueden asociarse a paquetes."""
+    conexion = conectar()
+    try:
+        destinos = destino_repo.listar(conexion)
+        if not destinos:
+            print("No hay destinos registrados.")
+            return
+        for destino in destinos:
+            print(f"{destino['id']}. {destino['nombre']} ({destino['pais']}) | ${destino['precio']:,.0f}")
+    finally:
+        conexion.close()
+
+
+def crear_destino() -> None:
+    """Solicita y guarda un destino para usarlo en paquetes."""
+    nombre = input("Nombre: ").strip()
+    pais = input("Pais: ").strip()
+    descripcion = input("Descripcion: ").strip()
+    try:
+        precio = float(input("Precio: ").strip())
+        if not nombre or not pais or not descripcion or precio <= 0:
+            raise ValueError("Complete todos los campos y use un precio mayor que cero.")
+        conexion = conectar()
+        try:
+            id_destino = destino_repo.crear(conexion, nombre, pais, descripcion, precio)
+        finally:
+            conexion.close()
+        print(f"Destino creado con ID {id_destino}.")
+    except ValueError as error:
+        print(f"No se pudo crear el destino: {error}")
+
+
+def mostrar_paquetes() -> None:
+    """Imprime paquetes, destinos, costo calculado y cupos disponibles."""
+    conexion = conectar()
+    try:
+        paquetes = paquete_repo.listar(conexion)
+        if not paquetes:
+            print("No hay paquetes registrados.")
+            return
+        for paquete in paquetes:
+            estado = f"{paquete['cupos']} cupos" if paquete["cupos"] > 0 else "Agotado (no disponible para venta)"
+            print(
+                f"{paquete['id']}. {paquete['nombre']} | {paquete['fecha_inicio']} a {paquete['fecha_termino']} | "
+                f"Destinos: {paquete['destinos'] or 'Sin destinos'} | Costo: ${paquete['costo']:,.0f} | {estado}"
+            )
+    finally:
+        conexion.close()
+
+
+def crear_paquete() -> None:
+    """Solicita los datos, valida y guarda paquete y destinos."""
+    nombre = input("Nombre: ").strip()
+    inicio = input("Fecha de inicio (AAAA-MM-DD): ").strip()
+    termino = input("Fecha de termino (AAAA-MM-DD): ").strip()
+    try:
+        cupos_txt = input("Cupos: ").strip()
+        if not cupos_txt.isdecimal():
+            raise ValueError("Los cupos deben ser un numero entero mayor que cero.")
+        cupos = int(cupos_txt)
+        ids_txt = input("IDs de destinos separados por coma: ").strip()
+        ids = [int(item.strip()) for item in ids_txt.split(",") if item.strip()]
+        validar_paquete(nombre, inicio, termino, cupos, ids)
+        conexion = conectar()
+        try:
+            id_paquete = paquete_repo.crear(conexion, nombre, inicio, termino, cupos, ids)
+        finally:
+            conexion.close()
+        print(f"Paquete creado con ID {id_paquete}.")
+    except ValueError as error:
+        print(f"No se pudo crear el paquete: {error}")
+
+
+def menu_usuario(usuario) -> None:
+    """Muestra las opciones permitidas al usuario autenticado."""
+    while True:
+        print(f"\nSesion: {usuario['nombre']} ({usuario['rol']})")
+        print("1. Listar paquetes\n3. Listar destinos")
+        if usuario["rol"] == "administrador":
+            print("2. Crear paquete\n4. Crear destino")
+        print("0. Cerrar sesion")
+        opcion = input("Seleccione una opcion: ").strip()
+        if opcion == "0":
+            return
+        if opcion == "1":
+            mostrar_paquetes()
+        elif opcion == "2" and usuario["rol"] == "administrador":
+            crear_paquete()
+        elif opcion == "3":
+            mostrar_destinos()
+        elif opcion == "4" and usuario["rol"] == "administrador":
+            crear_destino()
+        else:
+            print("Opcion no valida o no tiene permisos.")
 
 
 def main() -> None:
-    """Crea el esquema y muestra un menú mínimo para iniciar la aplicación."""
+    """Inicializa el esquema y ejecuta registro e inicio de sesion."""
+    cargar_env(Path(__file__).resolve().parent / ".env")
     crear_tablas()
-
+    asegurar_administrador()
     while True:
         print("\n=== Viajes Aventura ===")
-        print("0. Salir")
-        opcion = input("Seleccione una opción: ").strip()
-
+        print("1. Registrarse\n2. Iniciar sesion\n3. Listar paquetes\n4. Listar destinos\n0. Salir")
+        opcion = input("Seleccione una opcion: ").strip()
         if opcion == "0":
             print("Hasta luego.")
             return
-
-        print("Opción no válida. Seleccione 0 para salir.")
+        if opcion == "3":
+            mostrar_paquetes()
+        elif opcion == "4":
+            mostrar_destinos()
+        elif opcion == "1":
+            conexion = conectar()
+            try:
+                registrar(conexion, input("Nombre: "), input("Email: "), input("Contrasena: "))
+                conexion.commit()
+                print("Cuenta creada. Ya puede iniciar sesion.")
+            except ValueError as error:
+                print(f"No se pudo registrar: {error}")
+            finally:
+                conexion.close()
+        elif opcion == "2":
+            conexion = conectar()
+            try:
+                usuario = iniciar_sesion(conexion, input("Email: "), input("Contrasena: "))
+            except ValueError as error:
+                print(error)
+                conexion.close()
+                continue
+            conexion.close()
+            menu_usuario(usuario)
+        else:
+            print("Opcion no valida.")
 
 
 if __name__ == "__main__":
