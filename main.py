@@ -6,7 +6,8 @@ from pathlib import Path
 from src.conexion import conectar, crear_tablas
 from src.dominio.destino import Destino
 from src.dominio.paquete import validar_paquete
-from src.repositorios import destino_repo, paquete_repo, usuario_repo
+from src.dominio.reserva import Reserva
+from src.repositorios import destino_repo, paquete_repo, reserva_repo, usuario_repo
 from src.seguridad.autenticacion import iniciar_sesion, registrar
 from src.seguridad.claves import crear_hash
 
@@ -156,6 +157,40 @@ def mostrar_paquetes() -> None:
         conexion.close()
 
 
+def reservar_paquete(usuario) -> None:
+    """Registra una reserva del cliente autenticado y descuenta un cupo."""
+    mostrar_paquetes()
+    try:
+        id_paquete = int(input("ID del paquete que desea reservar: ").strip())
+        reserva = Reserva(id_cliente=int(usuario["id"]), id_paquete=id_paquete)
+        conexion = conectar()
+        try:
+            id_reserva = reserva_repo.crear(conexion, reserva)
+        finally:
+            conexion.close()
+        print(f"Reserva creada correctamente con ID {id_reserva}.")
+    except ValueError as error:
+        print(f"No se pudo crear la reserva: {error}")
+
+
+def mostrar_historial_reservas(usuario) -> None:
+    """Muestra solamente las reservas del cliente autenticado."""
+    conexion = conectar()
+    try:
+        reservas = reserva_repo.listar_por_cliente(conexion, int(usuario["id"]))
+        if not reservas:
+            print("No tiene reservas registradas.")
+            return
+        for reserva in reservas:
+            print(
+                f"{reserva['id']}. {reserva['paquete']} | "
+                f"{reserva['fecha_inicio']} a {reserva['fecha_termino']} | "
+                f"Fecha de reserva: {reserva['fecha']} | Estado: {reserva['estado']}"
+            )
+    finally:
+        conexion.close()
+
+
 def crear_paquete() -> None:
     """Solicita los datos, valida y guarda paquete y destinos."""
     nombre = input("Nombre: ").strip()
@@ -186,6 +221,8 @@ def menu_usuario(usuario) -> None:
         print("1. Listar paquetes\n3. Listar destinos")
         if usuario["rol"] == "administrador":
             print("2. Crear paquete\n4. Crear destino\n5. Editar destino\n6. Eliminar destino")
+        elif usuario["rol"] == "cliente":
+            print("7. Reservar paquete\n8. Ver historial de reservas")
         print("0. Cerrar sesion")
         opcion = input("Seleccione una opcion: ").strip()
         if opcion == "0":
@@ -202,6 +239,10 @@ def menu_usuario(usuario) -> None:
             editar_destino()
         elif opcion == "6" and usuario["rol"] == "administrador":
             eliminar_destino()
+        elif opcion == "7" and usuario["rol"] == "cliente":
+            reservar_paquete(usuario)
+        elif opcion == "8" and usuario["rol"] == "cliente":
+            mostrar_historial_reservas(usuario)
         else:
             print("Opcion no valida o no tiene permisos.")
 

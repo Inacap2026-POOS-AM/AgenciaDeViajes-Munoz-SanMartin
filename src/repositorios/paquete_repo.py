@@ -1,6 +1,10 @@
-﻿"""Persistencia transaccional de paquetes y sus destinos."""
+"""Persistencia transaccional de paquetes y sus destinos."""
 
 import sqlite3
+from typing import Any
+
+from src.dominio.destino import Destino
+from src.dominio.paquete import Paquete
 
 
 def crear(conexion: sqlite3.Connection, nombre: str, inicio: str, termino: str, cupos: int, destinos: list[int]) -> int:
@@ -27,15 +31,54 @@ def crear(conexion: sqlite3.Connection, nombre: str, inicio: str, termino: str, 
         raise
 
 
-def listar(conexion: sqlite3.Connection) -> list[sqlite3.Row]:
-    """Lista paquetes con costo calculado, destinos y cupos disponibles."""
-    return conexion.execute("""
+def listar(conexion: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Lista paquetes, calcula sus costos con el modelo y muestra destinos y cupos."""
+    filas = conexion.execute("""
         SELECT p.id, p.nombre, p.fecha_inicio, p.fecha_termino, p.cupos_totales, p.cupos,
-               COALESCE(SUM(d.precio), 0) AS costo,
-               GROUP_CONCAT(d.nombre, ', ') AS destinos
+               d.id AS destino_id, d.nombre AS destino_nombre, d.pais AS destino_pais,
+               d.descripcion AS destino_descripcion, d.precio AS destino_precio
           FROM paquete p
           LEFT JOIN paquete_destino pd ON pd.id_paquete = p.id
           LEFT JOIN destino d ON d.id = pd.id_destino
-         GROUP BY p.id
-         ORDER BY p.id
+         ORDER BY p.id, d.id
     """).fetchall()
+
+    paquetes: dict[int, dict[str, Any]] = {}
+    destinos_por_paquete: dict[int, list[Destino]] = {}
+    for fila in filas:
+        id_paquete = int(fila["id"])
+        if id_paquete not in paquetes:
+            paquetes[id_paquete] = {
+                "id": id_paquete,
+                "nombre": fila["nombre"],
+                "fecha_inicio": fila["fecha_inicio"],
+                "fecha_termino": fila["fecha_termino"],
+                "cupos_totales": fila["cupos_totales"],
+                "cupos": fila["cupos"],
+            }
+            destinos_por_paquete[id_paquete] = []
+        if fila["destino_id"] is not None:
+            destinos_por_paquete[id_paquete].append(
+                Destino(
+                    nombre=fila["destino_nombre"],
+                    pais=fila["destino_pais"],
+                    descripcion=fila["destino_descripcion"],
+                    precio=str(fila["destino_precio"]),
+                    id=int(fila["destino_id"]),
+                )
+            )
+
+    resultado = []
+    for id_paquete, datos in paquetes.items():
+        destinos = destinos_por_paquete[id_paquete]
+        paquete = Paquete(
+            nombre=datos["nombre"],
+            fecha_inicio=datos["fecha_inicio"],
+            fecha_termino=datos["fecha_termino"],
+            cupos=datos["cupos"],
+            destinos=destinos,
+        )
+        datos["costo"] = paquete.calcular_costo()
+        datos["destinos"] = ", ".join(destino.nombre for destino in destinos)
+        resultado.append(datos)
+    return resultado

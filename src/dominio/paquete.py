@@ -1,7 +1,10 @@
-﻿"""Modelo y reglas de validación para paquetes turísticos."""
+"""Modelo y reglas de validación para paquetes turísticos."""
 
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
+
+from src.dominio.destino import Destino
 
 
 @dataclass
@@ -12,7 +15,11 @@ class Paquete:
     fecha_inicio: str
     fecha_termino: str
     cupos: int
-    destinos: list[int] = field(default_factory=list)
+    destinos: list[Destino] = field(default_factory=list)
+
+    def calcular_costo(self) -> Decimal:
+        """Suma los precios de los destinos incluidos en el paquete."""
+        return sum((destino.precio for destino in self.destinos), Decimal("0"))
 
 
 def validar_paquete(nombre: str, inicio: str, termino: str, cupos: int, destinos: list[int]) -> None:
