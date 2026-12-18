@@ -22,6 +22,14 @@ def listar(conexion: sqlite3.Connection) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+def buscar_por_id(conexion: sqlite3.Connection, id_destino: int) -> sqlite3.Row | None:
+    """Busca un destino por su identificador."""
+    return conexion.execute(
+        "SELECT id, nombre, pais, descripcion, precio FROM destino WHERE id = ?",
+        (id_destino,),
+    ).fetchone()
+
+
 def crear(
     conexion: sqlite3.Connection,
     nombre: str,

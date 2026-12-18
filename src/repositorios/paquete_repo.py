@@ -31,6 +31,15 @@ def crear(conexion: sqlite3.Connection, nombre: str, inicio: str, termino: str, 
         raise
 
 
+def listar_ids_destinos(conexion: sqlite3.Connection, id_paquete: int) -> list[int]:
+    """Devuelve los identificadores de destinos asociados a un paquete."""
+    filas = conexion.execute(
+        "SELECT id_destino FROM paquete_destino WHERE id_paquete = ?",
+        (id_paquete,),
+    ).fetchall()
+    return [int(fila[0]) for fila in filas]
+
+
 def actualizar_destinos(conexion: sqlite3.Connection, id_paquete: int, destinos: list[int]) -> None:
     """Reemplaza los destinos de un paquete dentro de una transacción."""
     if not destinos or any(not isinstance(i, int) or i <= 0 for i in destinos):

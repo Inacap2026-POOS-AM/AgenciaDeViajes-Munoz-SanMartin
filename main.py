@@ -23,21 +23,19 @@ def cargar_env(ruta: Path) -> None:
             os.environ.setdefault(clave.strip(), valor.strip().strip("\"'"))
 
 
-def asegurar_administrador() -> None:
-    """Crea la primera cuenta administrativa desde las variables del .env."""
+def asegurar_administrador() -> bool:
+    """Crea la cuenta administrativa inicial y señala si existe una configurada."""
     conexion = conectar()
     try:
-        existe = conexion.execute(
-            "SELECT 1 FROM usuario WHERE rol = ? LIMIT 1", ("administrador",)
-        ).fetchone()
-        if not existe:
-            email = os.getenv("ADMIN_EMAIL", "").strip()
-            clave = os.getenv("ADMIN_PASSWORD", "")
-            if email and clave and clave != "CAMBIAR_ANTES_DE_USAR":
-                usuario_repo.crear(conexion, "Administrador", email, crear_hash(clave), "administrador")
-                conexion.commit()
-            else:
-                print("Aviso: configure ADMIN_EMAIL y ADMIN_PASSWORD en .env para crear el administrador.")
+        if usuario_repo.existe_con_rol(conexion, "administrador"):
+            return True
+        email = os.getenv("ADMIN_EMAIL", "").strip()
+        clave = os.getenv("ADMIN_PASSWORD", "")
+        if not email or not clave or clave == "CAMBIAR_ANTES_DE_USAR":
+            return False
+        usuario_repo.crear(conexion, "Administrador", email, crear_hash(clave), "administrador")
+        conexion.commit()
+        return True
     finally:
         conexion.close()
 
@@ -272,8 +270,8 @@ def menu_usuario(usuario) -> None:
             print("Opcion no valida o no tiene permisos.")
 
 
-def main() -> None:
-    """Inicializa el esquema y ejecuta registro e inicio de sesion."""
+def main_consola() -> None:
+    """Ejecuta la versión de consola, disponible como alternativa."""
     cargar_env(Path(__file__).resolve().parent / ".env")
     crear_tablas()
     asegurar_administrador()
@@ -310,6 +308,36 @@ def main() -> None:
             menu_usuario(usuario)
         else:
             print("Opcion no valida.")
+
+
+def main() -> None:
+    """Inicializa la base de datos y abre la interfaz gráfica."""
+    import sys
+
+    if "--consola" in sys.argv:
+        main_consola()
+        return
+
+    cargar_env(Path(__file__).resolve().parent / ".env")
+    crear_tablas()
+    if not asegurar_administrador():
+        import tkinter as tk
+        from tkinter import messagebox
+
+        raiz = tk.Tk()
+        raiz.withdraw()
+        messagebox.showerror(
+            "Administrador sin configurar",
+            "Configura ADMIN_EMAIL y ADMIN_PASSWORD en el archivo .env "
+            "(puedes partir desde .env.example) y vuelve a iniciar.",
+            parent=raiz,
+        )
+        raiz.destroy()
+        return
+
+    from src.interfaz.ventana import iniciar_ventana
+
+    iniciar_ventana()
 
 
 if __name__ == "__main__":

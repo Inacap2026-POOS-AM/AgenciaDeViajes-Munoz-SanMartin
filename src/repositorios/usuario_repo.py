@@ -21,3 +21,10 @@ def crear(conexion: sqlite3.Connection, nombre: str, email: str, password_hash: 
         (nombre.strip(), email.strip(), password_hash, rol),
     )
     return int(cursor.lastrowid)
+
+
+def existe_con_rol(conexion: sqlite3.Connection, rol: str) -> bool:
+    """Indica si existe al menos un usuario con el rol solicitado."""
+    return conexion.execute(
+        "SELECT 1 FROM usuario WHERE rol = ? LIMIT 1", (rol,)
+    ).fetchone() is not None

@@ -1,6 +1,6 @@
 # Viajes Aventura
 
-Aplicación de consola para administrar destinos y paquetes turísticos y registrar reservas. Usa Python y SQLite.
+Aplicación de escritorio para administrar destinos y paquetes turísticos y registrar reservas. Está desarrollada en Python con Tkinter y SQLite.
 
 ## Requisitos
 
@@ -17,6 +17,6 @@ notepad .env
 python main.py
 ```
 
-En .env configura ADMIN_EMAIL y cambia ADMIN_PASSWORD por una clave propia. No compartas ni subas ese archivo. La base agencia.db se crea automáticamente al iniciar.
+En `.env` configura `ADMIN_EMAIL` y cambia `ADMIN_PASSWORD` por una clave propia. No compartas ni subas ese archivo. La base `agencia.db` se crea automáticamente al iniciar.
 
-El registro crea cuentas de cliente. El administrador gestiona destinos y paquetes; los clientes reservan y revisan su historial.
+El administrador puede gestionar destinos y paquetes. Los clientes pueden registrarse desde la ventana, reservar paquetes y revisar su historial. Si necesitas abrir la versión de consola, ejecuta `python main.py --consola`.
