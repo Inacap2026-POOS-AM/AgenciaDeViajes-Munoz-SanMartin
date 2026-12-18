@@ -45,8 +45,33 @@ class Destino:
         if precio_validado <= 0:
             raise ValueError("El precio debe ser mayor que cero.")
 
-        self.id = id
-        self.nombre = nombre.strip()
-        self.pais = pais.strip()
-        self.descripcion = descripcion.strip()
-        self.precio = precio_validado
+        self._id = id
+        self._nombre = nombre.strip()
+        self._pais = pais.strip()
+        self._descripcion = descripcion.strip()
+        self._precio = precio_validado
+
+    @property
+    def id(self) -> int | None:
+        """Identificador asignado por la base de datos."""
+        return self._id
+
+    @property
+    def nombre(self) -> str:
+        """Nombre del destino."""
+        return self._nombre
+
+    @property
+    def pais(self) -> str:
+        """País del destino."""
+        return self._pais
+
+    @property
+    def descripcion(self) -> str:
+        """Descripción del destino."""
+        return self._descripcion
+
+    @property
+    def precio(self) -> Decimal:
+        """Precio validado del destino."""
+        return self._precio

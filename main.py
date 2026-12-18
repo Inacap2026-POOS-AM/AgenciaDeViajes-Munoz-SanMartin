@@ -162,7 +162,7 @@ def reservar_paquete(usuario) -> None:
     mostrar_paquetes()
     try:
         id_paquete = int(input("ID del paquete que desea reservar: ").strip())
-        reserva = Reserva(id_cliente=int(usuario["id"]), id_paquete=id_paquete)
+        reserva = Reserva(id_cliente=int(usuario.id), id_paquete=id_paquete)
         conexion = conectar()
         try:
             id_reserva = reserva_repo.crear(conexion, reserva)
@@ -177,7 +177,7 @@ def mostrar_historial_reservas(usuario) -> None:
     """Muestra solamente las reservas del cliente autenticado."""
     conexion = conectar()
     try:
-        reservas = reserva_repo.listar_por_cliente(conexion, int(usuario["id"]))
+        reservas = reserva_repo.listar_por_cliente(conexion, int(usuario.id))
         if not reservas:
             print("No tiene reservas registradas.")
             return
@@ -214,14 +214,37 @@ def crear_paquete() -> None:
         print(f"No se pudo crear el paquete: {error}")
 
 
+def actualizar_destinos_paquete() -> None:
+    """Reemplaza la lista de destinos de un paquete existente."""
+    mostrar_paquetes()
+    try:
+        id_paquete_txt = input("ID del paquete que desea actualizar: ").strip()
+        if not id_paquete_txt.isdecimal():
+            raise ValueError("El ID del paquete debe ser un número entero.")
+        ids_txt = input("Nuevos IDs de destinos separados por coma: ").strip()
+        partes = [parte.strip() for parte in ids_txt.split(",")]
+        if not partes or any(not parte.isdecimal() for parte in partes):
+            raise ValueError("Ingrese IDs de destinos válidos, separados por coma.")
+        conexion = conectar()
+        try:
+            paquete_repo.actualizar_destinos(
+                conexion, int(id_paquete_txt), [int(parte) for parte in partes]
+            )
+        finally:
+            conexion.close()
+        print("Destinos del paquete actualizados. El costo se recalcula al consultar.")
+    except ValueError as error:
+        print(f"No se pudo actualizar el paquete: {error}")
+
+
 def menu_usuario(usuario) -> None:
     """Muestra las opciones permitidas al usuario autenticado."""
     while True:
-        print(f"\nSesion: {usuario['nombre']} ({usuario['rol']})")
+        print(f"\nSesion: {usuario.nombre} ({usuario.rol})")
         print("1. Listar paquetes\n3. Listar destinos")
-        if usuario["rol"] == "administrador":
-            print("2. Crear paquete\n4. Crear destino\n5. Editar destino\n6. Eliminar destino")
-        elif usuario["rol"] == "cliente":
+        if usuario.puede_gestionar_destinos() and usuario.puede_gestionar_paquetes():
+            print("2. Crear paquete\n4. Crear destino\n5. Editar destino\n6. Eliminar destino\n9. Actualizar destinos de paquete")
+        elif usuario.rol == "cliente":
             print("7. Reservar paquete\n8. Ver historial de reservas")
         print("0. Cerrar sesion")
         opcion = input("Seleccione una opcion: ").strip()
@@ -229,20 +252,22 @@ def menu_usuario(usuario) -> None:
             return
         if opcion == "1":
             mostrar_paquetes()
-        elif opcion == "2" and usuario["rol"] == "administrador":
+        elif opcion == "2" and usuario.puede_gestionar_paquetes():
             crear_paquete()
         elif opcion == "3":
             mostrar_destinos()
-        elif opcion == "4" and usuario["rol"] == "administrador":
+        elif opcion == "4" and usuario.puede_gestionar_destinos():
             crear_destino()
-        elif opcion == "5" and usuario["rol"] == "administrador":
+        elif opcion == "5" and usuario.puede_gestionar_destinos():
             editar_destino()
-        elif opcion == "6" and usuario["rol"] == "administrador":
+        elif opcion == "6" and usuario.puede_gestionar_destinos():
             eliminar_destino()
-        elif opcion == "7" and usuario["rol"] == "cliente":
+        elif opcion == "7" and usuario.rol == "cliente":
             reservar_paquete(usuario)
-        elif opcion == "8" and usuario["rol"] == "cliente":
+        elif opcion == "8" and usuario.rol == "cliente":
             mostrar_historial_reservas(usuario)
+        elif opcion == "9" and usuario.puede_gestionar_paquetes():
+            actualizar_destinos_paquete()
         else:
             print("Opcion no valida o no tiene permisos.")
 

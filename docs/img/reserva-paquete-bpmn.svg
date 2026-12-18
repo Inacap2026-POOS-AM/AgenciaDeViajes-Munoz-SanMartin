@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2480" height="920" viewBox="0 0 2480 920" role="img" aria-labelledby="title desc">
   <title id="title">BPMN del proceso de reserva de un paquete turístico</title>
-  <desc id="desc">Proceso con carriles Cliente y Sistema Agencia de Viajes. Verifica sesión y cupos, maneja rechazos y registra una reserva confirmada.</desc>
+  <desc id="desc">Proceso con carriles Cliente y Sistema Agencia de Viajes. Verifica sesión y cupos, maneja rechazos y registra la reserva en una transacción, sin una confirmación adicional.</desc>
   <defs>
     <marker id="sequenceArrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
@@ -47,8 +47,7 @@
   <path class="flow" d="M 1300 520 V 640"/>
   <path class="flow" d="M 1410 680 H 1460"/>
   <path class="flow" d="M 1350 470 H 1390"/>
-  <path class="flow" d="M 1590 470 V 250 H 1920 V 190 H 1870"/>
-  <path class="flow" d="M 1870 190 H 1890 V 470 H 1960"/>
+  <path class="flow" d="M 1590 470 H 1960"/>
   <path class="flow" d="M 2170 470 H 2190"/>
   <path class="flow" d="M 2370 470 H 2380"/>
 
@@ -90,9 +89,6 @@
   <!-- Costo, confirmación y registro -->
   <rect class="task" x="1390" y="425" width="200" height="90" rx="14"/>
   <text class="task-label" x="1490" y="460"><tspan x="1490">Calcular costo</tspan><tspan x="1490" dy="24">del paquete</tspan></text>
-
-  <rect class="task" x="1650" y="145" width="220" height="90" rx="14"/>
-  <text class="task-label" x="1760" y="180"><tspan x="1760">Confirmar</tspan><tspan x="1760" dy="24">reserva</tspan></text>
 
   <rect class="task" x="1960" y="425" width="210" height="90" rx="14"/>
   <text class="task-label" x="2065" y="460"><tspan x="2065">Almacenar reserva</tspan><tspan x="2065" dy="24">con fecha y estado</tspan></text>

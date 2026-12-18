@@ -3,6 +3,7 @@
 import re
 import sqlite3
 
+from src.dominio.usuario import Administrador, Cliente, Usuario
 from src.repositorios import usuario_repo
 from src.seguridad.claves import clave_correcta, crear_hash
 
@@ -23,9 +24,10 @@ def registrar(conexion: sqlite3.Connection, nombre: str, email: str, clave: str)
     return usuario_repo.crear(conexion, nombre, email, crear_hash(clave))
 
 
-def iniciar_sesion(conexion: sqlite3.Connection, email: str, clave: str) -> sqlite3.Row:
-    """Autentica y devuelve el usuario; usa un mensaje común ante fallos."""
+def iniciar_sesion(conexion: sqlite3.Connection, email: str, clave: str) -> Usuario:
+    """Autentica y devuelve el perfil de dominio correspondiente al rol."""
     usuario = usuario_repo.buscar_por_email(conexion, email)
     if usuario is None or not clave_correcta(clave, usuario["password_hash"]):
         raise ValueError(MENSAJE_LOGIN)
-    return usuario
+    clase = Administrador if usuario["rol"] == "administrador" else Cliente
+    return clase(usuario["id"], usuario["nombre"], usuario["email"], usuario["password_hash"])

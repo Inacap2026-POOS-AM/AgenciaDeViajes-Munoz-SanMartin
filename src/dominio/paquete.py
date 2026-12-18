@@ -7,7 +7,7 @@ from decimal import Decimal
 from src.dominio.destino import Destino
 
 
-@dataclass
+@dataclass(frozen=True)
 class Paquete:
     """Representa un paquete con fechas, cupos y destinos asociados."""
 
@@ -15,7 +15,11 @@ class Paquete:
     fecha_inicio: str
     fecha_termino: str
     cupos: int
-    destinos: list[Destino] = field(default_factory=list)
+    destinos: tuple[Destino, ...] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        """Guarda los destinos como una colección no modificable."""
+        object.__setattr__(self, "destinos", tuple(self.destinos))
 
     def calcular_costo(self) -> Decimal:
         """Suma los precios de los destinos incluidos en el paquete."""

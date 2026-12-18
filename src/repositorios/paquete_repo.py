@@ -31,6 +31,39 @@ def crear(conexion: sqlite3.Connection, nombre: str, inicio: str, termino: str, 
         raise
 
 
+def actualizar_destinos(conexion: sqlite3.Connection, id_paquete: int, destinos: list[int]) -> None:
+    """Reemplaza los destinos de un paquete dentro de una transacción."""
+    if not destinos or any(not isinstance(i, int) or i <= 0 for i in destinos):
+        raise ValueError("Seleccione uno o más destinos válidos.")
+    if len(set(destinos)) != len(destinos):
+        raise ValueError("No repita destinos en el paquete.")
+    try:
+        conexion.execute("BEGIN IMMEDIATE")
+        existe_paquete = conexion.execute(
+            "SELECT 1 FROM paquete WHERE id = ?", (id_paquete,)
+        ).fetchone()
+        if existe_paquete is None:
+            raise ValueError("No existe el paquete seleccionado.")
+        for id_destino in destinos:
+            existe_destino = conexion.execute(
+                "SELECT 1 FROM destino WHERE id = ?", (id_destino,)
+            ).fetchone()
+            if existe_destino is None:
+                raise ValueError(f"No existe el destino con ID {id_destino}.")
+        conexion.execute("DELETE FROM paquete_destino WHERE id_paquete = ?", (id_paquete,))
+        conexion.executemany(
+            "INSERT INTO paquete_destino (id_paquete, id_destino) VALUES (?, ?)",
+            [(id_paquete, id_destino) for id_destino in destinos],
+        )
+        conexion.commit()
+    except ValueError:
+        conexion.rollback()
+        raise
+    except sqlite3.Error as error:
+        conexion.rollback()
+        raise ValueError("No se pudieron actualizar los destinos del paquete.") from error
+
+
 def listar(conexion: sqlite3.Connection) -> list[dict[str, Any]]:
     """Lista paquetes, calcula sus costos con el modelo y muestra destinos y cupos."""
     filas = conexion.execute("""
