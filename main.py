@@ -40,6 +40,11 @@ def asegurar_administrador() -> None:
         conexion.close()
 
 
+def formatear_precio(precio: float) -> str:
+    """Formatea montos con punto como separador de miles."""
+    return f"{precio:,.0f}".replace(",", ".")
+
+
 def mostrar_destinos() -> None:
     """Lista destinos que pueden asociarse a paquetes."""
     conexion = conectar()
@@ -49,7 +54,7 @@ def mostrar_destinos() -> None:
             print("No hay destinos registrados.")
             return
         for destino in destinos:
-            print(f"{destino['id']}. {destino['nombre']} ({destino['pais']}) | ${destino['precio']:,.0f}")
+            print(f"{destino['id']}. {destino['nombre']} ({destino['pais']}) | ${formatear_precio(destino['precio'])}")
     finally:
         conexion.close()
 
@@ -85,7 +90,7 @@ def mostrar_paquetes() -> None:
             estado = f"{paquete['cupos']} cupos" if paquete["cupos"] > 0 else "Agotado (no disponible para venta)"
             print(
                 f"{paquete['id']}. {paquete['nombre']} | {paquete['fecha_inicio']} a {paquete['fecha_termino']} | "
-                f"Destinos: {paquete['destinos'] or 'Sin destinos'} | Costo: ${paquete['costo']:,.0f} | {estado}"
+                f"Destinos: {paquete['destinos'] or 'Sin destinos'} | Costo: ${formatear_precio(paquete['costo'])} | {estado}"
             )
     finally:
         conexion.close()
