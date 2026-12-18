@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from src.conexion import conectar, crear_tablas
+from src.dominio.destino import Destino
 from src.dominio.paquete import validar_paquete
 from src.repositorios import destino_repo, paquete_repo, usuario_repo
 from src.seguridad.autenticacion import iniciar_sesion, registrar
@@ -59,23 +60,82 @@ def mostrar_destinos() -> None:
         conexion.close()
 
 
+def _leer_datos_destino(id_destino: int | None = None) -> Destino:
+    """Solicita los datos y los valida al construir un Destino.
+
+    Args:
+        id_destino: identificador del destino que se edita, si corresponde.
+
+    Returns:
+        Destino: objeto con los datos validados.
+    """
+    return Destino(
+        nombre=input("Nombre: "),
+        pais=input("País: "),
+        descripcion=input("Descripción: "),
+        precio=input("Precio: "),
+        id=id_destino,
+    )
+
+
 def crear_destino() -> None:
-    """Solicita y guarda un destino para usarlo en paquetes."""
-    nombre = input("Nombre: ").strip()
-    pais = input("Pais: ").strip()
-    descripcion = input("Descripcion: ").strip()
+    """Solicita y guarda un destino validado para usarlo en paquetes."""
     try:
-        precio = float(input("Precio: ").strip())
-        if not nombre or not pais or not descripcion or precio <= 0:
-            raise ValueError("Complete todos los campos y use un precio mayor que cero.")
+        destino = _leer_datos_destino()
         conexion = conectar()
         try:
-            id_destino = destino_repo.crear(conexion, nombre, pais, descripcion, precio)
+            id_destino = destino_repo.crear(
+                conexion,
+                destino.nombre,
+                destino.pais,
+                destino.descripcion,
+                destino.precio,
+            )
         finally:
             conexion.close()
         print(f"Destino creado con ID {id_destino}.")
     except ValueError as error:
         print(f"No se pudo crear el destino: {error}")
+
+
+def editar_destino() -> None:
+    """Solicita un ID y actualiza un destino existente."""
+    try:
+        id_destino = int(input("ID del destino: ").strip())
+        if id_destino <= 0:
+            raise ValueError("El ID debe ser mayor que cero.")
+        destino = _leer_datos_destino(id_destino)
+        conexion = conectar()
+        try:
+            destino_repo.actualizar(
+                conexion,
+                id_destino,
+                destino.nombre,
+                destino.pais,
+                destino.descripcion,
+                destino.precio,
+            )
+        finally:
+            conexion.close()
+        print("Destino actualizado correctamente.")
+    except ValueError as error:
+        print(f"No se pudo actualizar el destino: {error}")
+
+
+def eliminar_destino() -> None:
+    """Solicita un ID y elimina el destino si no está asociado a paquetes."""
+    try:
+        id_destino = int(input("ID del destino: ").strip())
+        if id_destino <= 0:
+            raise ValueError("El ID debe ser mayor que cero.")
+        conexion = conectar()
+        try:
+            destino_repo.eliminar(conexion, id_destino)
+        finally:
+            conexion.close()
+        print("Destino eliminado correctamente.")
+    except ValueError as error:
+        print(f"No se pudo eliminar el destino: {error}")
 
 
 def mostrar_paquetes() -> None:
@@ -125,7 +185,7 @@ def menu_usuario(usuario) -> None:
         print(f"\nSesion: {usuario['nombre']} ({usuario['rol']})")
         print("1. Listar paquetes\n3. Listar destinos")
         if usuario["rol"] == "administrador":
-            print("2. Crear paquete\n4. Crear destino")
+            print("2. Crear paquete\n4. Crear destino\n5. Editar destino\n6. Eliminar destino")
         print("0. Cerrar sesion")
         opcion = input("Seleccione una opcion: ").strip()
         if opcion == "0":
@@ -138,6 +198,10 @@ def menu_usuario(usuario) -> None:
             mostrar_destinos()
         elif opcion == "4" and usuario["rol"] == "administrador":
             crear_destino()
+        elif opcion == "5" and usuario["rol"] == "administrador":
+            editar_destino()
+        elif opcion == "6" and usuario["rol"] == "administrador":
+            eliminar_destino()
         else:
             print("Opcion no valida o no tiene permisos.")
 
